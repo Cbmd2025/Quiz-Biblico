@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quiz Bíblico Mobile Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Configurações PWA / Tela Cheia para Celular -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <style>
+        :root {
+            --bg-main: #090d16;
+            --bg-card: #131c2e;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.3);
+            --text-white: #f8fafc;
+            --text-dim: #64748b;
+            --correct: #10b981;
+            --wrong: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Lexend', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-white);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 460px;
+            background-color: var(--bg-card);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            margin-top: 5px;
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        h1 span { color: var(--accent); }
+
+        .subtitle {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        /* Menu de Módulos (Grid Otimizado) */
+        .modules-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        /* Scrollbar discreta para o menu móvel */
+        .modules-grid::-webkit-scrollbar {
+            width: 4px;
+        }
+        .modules-grid::-webkit-scrollbar-thumb {
+            background: #22314d;
+            border-radius: 4px;
+        }
+
+        .module-card {
+            background: linear-gradient(135deg, #1e293b, #111827);
+            border: 1px solid #334155;
+            border-radius: 14px;
+            padding: 16px;
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s;
+        }
+
+        .module-card:active {
+            transform: scale(0.98);
+        }
+
+        .module-card.featured {
+            border-color: var(--accent);
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+
+        .module-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .module-desc {
+            font-size: 11px;
+            color: var(--text-dim);
+            line-height: 1.4;
+        }
+
+        /* Interface do Quiz */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-bottom: 10px;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 6px;
+            background-color: #1e293b;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--accent);
+            box-shadow: 0 0 10px var(--accent);
+            transition: width 0.3s ease;
+        }
+
+        .question-box {
+            font-size: 17px;
+            font-weight: 600;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            min-height: 55px;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-btn {
+            background-color: #1e293b;
+            color: var(--text-white);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 14px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:not(:disabled):active {
+            background-color: #334155;
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct) !important;
+            border-color: var(--correct) !important;
+            color: white;
+            font-weight: 600;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong) !important;
+            border-color: var(--wrong) !important;
+            color: white;
+        }
+
+        .action-area {
+            margin-top: 20px;
+            display: flex;
+        }
+
+        .primary-btn {
+            background-color: var(--accent);
+            color: #090d16;
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            text-align: center;
+        }
+
+        .result-score {
+            font-size: 50px;
+            font-weight: 700;
+            color: var(--accent);
+            margin: 15px 0;
+            text-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .result-text {
+            color: var(--text-dim);
+            font-size: 14px;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- TELA 1: MENU DE MÓDULOS -->
+        <div id="menu-screen" class="screen active">
+            <header>
+                <h1>Quiz <span>Bíblico</span></h1>
+                <div class="subtitle">Selecione uma categoria temática</div>
+            </header>
+            <div class="modules-grid">
+                <div class="module-card featured" onclick="startModule('origens')">
+                    <div class="module-title">🌱 Módulo 1: As Origens</div>
+                    <div class="module-desc">Gênesis, a criação do mundo, patriarcas e começos.</div>
+                </div>
+                <div class="module-card" onclick="startModule('reis')">
+                    <div class="module-title">👑 Módulo 2: Reis e Profetas</div>
+                    <div class="module-desc">As grandes batalhas, reinos e visões proféticas antigas.</div>
+                </div>
+                <div class="module-card" onclick="startModule('mulheres')">
+                    <div class="module-title">🌸 Módulo 3: Mulheres da Bíblia</div>
+                    <div class="module-desc">A coragem e a história de grandes mulheres das Escrituras.</div>
+                </div>
+                <div class="module-card" onclick="startModule('evangelho')">
+                    <div class="module-title">✝️ Módulo 4: Vida de Jesus</div>
+                    <div class="module-desc">Milagres, parábolas e ensinamentos nos Evangelhos.</div>
+                </div>
+                <div class="module-card" onclick="startModule('herois')">
+                    <div class="module-title">🛡️ Módulo 5: Heróis da Fé</div>
+                    <div class="module-desc">Homens e mulheres que marcaram a história pela confiança.</div>
+                </div>
+                <div class="module-card" onclick="startModule('apocalipse')">
+                    <div class="module-title">⚡ Módulo 6: Revelações e Apocalipse</div>
+                    <div class="module-desc">As profecias do fim dos tempos, cartas e visões de João.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TELA 2: INTERFACE DO QUIZ -->
+        <div id="quiz-screen" class="screen">
+            <div class="quiz-header">
+                <span id="current-module-title">Módulo</span>
+                <span id="progress-text">1/5</span>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            
+            <div class="question-box" id="question-text">Carregando pergunta...</div>
+            
+            <div class="options-list" id="options-container"></div>
+
+            <div class="action-area">
+                <button class="primary-btn" id="next-btn" style="display: none;" onclick="nextQuestion()">Avançar</button>
+            </div>
+        </div>
+
+        <!-- TELA 3: TELA DE RESULTADOS -->
+        <div id="result-screen" class="screen" style="text-align: center;">
+            <header>
+                <h1>Módulo <span>Concluído!</span></h1>
+            </header>
+            <div class="result-score" id="final-score">0/5</div>
+            <p class="result-text" id="final-message">Bom trabalho!</p>
+            <button class="primary-btn" onclick="goToMenu()">Voltar ao Menu Principal</button>
+        </div>
+
+    </div>
+
+    <script>
+        // BANCO DE DADOS EXPANDIDO COM 6 MÓDULOS E 30 PERGUNTAS
+        const database = {
+            origens: [
+                { q: "Qual foi o homem mais velho mencionado na Bíblia, vivendo 969 anos?", o: ["Matusalém", "Noé", "Enoque", "Adão"], a: 0 },
+                { q: "Em qual dia da criação Deus fez o sol, a lua e as estrelas?", o: ["1º Dia", "3º Dia", "4º Dia", "6º Dia"], a: 2 },
+                { q: "Qual era o nome da terra para onde Abraão foi chamado por Deus?", o: ["Egito", "Canaã", "Babilônia", "Ur"], a: 1 },
+                { q: "Quem foi vendido por seus irmãos como escravo e levado ao Egito?", o: ["Benjamim", "Rúben", "José", "Isaque"], a: 2 },
+                { q: "Qual o nome da esposa de Isaque e mãe dos gêmeos Esaú e Jacó?", o: ["Sara", "Rebeca", "Raquel", "Lia"], a: 1 }
+            ],
+            reis: [
+                { q: "Quem foi o primeiro rei de Israel escolhido e ungido por Samuel?", o: ["Davi", "Saul", "Salomão", "Roboão"], a: 1 },
+                { q: "Qual profeta desafiou os profetas de Baal no Monte Carmelo?", o: ["Eliseu", "Isaías", "Jeremias", "Elias"], a: 3 },
+                { q: "Qual rei pediu sabedoria a Deus em vez de riqueza ou vida longa?", o: ["Davi", "Salomão", "Ezequias", "Josias"], a: 1 },
+                { q: "Qual era o nome da rainha má que perseguia os profetas de Deus no reino do Norte?", o: ["Jezabel", "Atalia", "Ester", "Vasti"], a: 0 },
+                { q: "Quem sucedeu o profeta Elias e pediu por uma porção dobrada do seu espírito?", o: ["Eliseu", "Samuel", "Natã", "Malaquias"], a: 0 }
+            ],
+            mulheres: [
+                { q: "Quem foi a rainha judia que arriscou sua vida para salvar seu povo do extermínio na Pérsia?", o: ["Rute", "Ester", "Noemi", "Abigail"], a: 1 },
+                { q: "Qual era o nome da profetisa e única mulher a liderar como juíza em Israel?", o: ["Débora", "Miriã", "Ana", "Raabe"], a: 0 },
+                { q: "Quem foi a mãe de Samuel, que orou fervorosamente no templo mesmo sem sair som de sua voz?", o: ["Isabel", "Penina", "Lia", "Ana"], a: 3 },
+                { q: "Qual mulher ajudou a esconder os espiões hebreus em Jericó e foi salva com sua família?", o: ["Dalila", "Raabe", "Rute", "Marta"], a: 1 },
+                { q: "Quem foi a primeira pessoa a ver Jesus ressuscitado no domingo de manhã?", o: ["Maria, mãe de Jesus", "Marta", "Maria Madalena", "Salomé"], a: 2 }
+            ],
+            evangelho: [
+                { q: "Em qual cidade Jesus nasceu de acordo com as profecias?", o: ["Jerusalém", "Nazaré", "Belém", "Cafarnaum"], a: 2 },
+                { q: "Quem foi o primeiro apóstolo a reconhecer Jesus explicitamente como o Cristo?", o: ["João", "Tiago", "André", "Pedro"], a: 3 },
+                { q: "Na parábola do Filho Pródigo, o que o pai faz quando o filho retorna?", o: ["O rejeita", "Faz um banquete", "O coloca como servo", "O castiga"], a: 1 },
+                { q: "Quantos cestos cheios de pedaços sobraram após a primeira multiplicação de pães?", o: ["7", "10", "12", "5"], a: 2 },
+                { q: "Quem subiu em uma árvore (sicômoro) apenas para conseguir ver Jesus passar?", o: ["Zaqueu", "Nicodemos", "Bartimeu", "Lázaro"], a: 0 }
+            ],
+            herois: [
+                { q: "Quem liderou o povo de Israel na conquista da cidade fortificada de Jericó?", o: ["Moisés", "Gideão", "Josué", "Caleb"], a: 2 },
+                { q: "Qual herói reduziu seu exército de milhares para apenas 300 homens sob a ordem de Deus?", o: ["Sansão", "Gideão", "Barque", "Jefté"], a: 1 },
+                { q: "Quem perdeu suas forças físicas extraordinárias após ter seus cabelos cortados?", o: ["Golias", "Saul", "Sansão", "Davi"], a: 2 },
+                { q: "Quem foi o companheiro fiel de Paulo que esteve com ele na prisão cantando louvores?", o: ["Lucas", "Silas", "Barnabé", "Timóteo"], a: 1 },
+                { q: "Qual jovem foi poupado por Deus ao ser lançado em uma fornalha ardente junto com seus dois amigos?", o: ["Daniel", "Ezequiel", "Sadraque", "Neemias"], a: 2 }
+            ],
+            apocalipse: [
+                { q: "O livro do Apocalipse foi escrito por qual apóstolo enquanto estava exilado?", o: ["Paulo", "Pedro", "João", "Tiago"], a: 2 },
+                { q: "Em qual ilha o autor do Apocalipse se encontrava exilado quando recebeu as visões?", o: ["Patmos", "Creta", "Malta", "Chipre"], a: 0 },
+                { q: "No início do Apocalipse, a quantas igrejas da Ásia Menor as cartas são endereçadas?", o: ["3 igrejas", "7 igrejas", "12 igrejas", "10 igrejas"], a: 1 },
+                { q: "Quem é descrito no livro como Aquele que é o 'Alfa e o Ômega'?", o: ["O Anjo Gabriel", "Deus / Jesus Cristo", "Moisés", "O Profeta Elias"], a: 1 },
+                { q: "Como é chamada a cidade celestial que desce do céu no final do livro?", o: ["Nova Jerusalém", "Babilônia", "Éden Restaurado", "Sion"], a: 0 }
+            ]
+        };
+
+        let currentModule = [];
+        let currentModuleKey = '';
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        function startModule(moduleKey) {
+            currentModuleKey = moduleKey;
+            currentModule = database[moduleKey];
+            currentQuestionIndex = 0;
+            score = 0;
+
+            const titles = { 
+                origens: "🌱 As Origens", 
+                reis: "👑 Reis e Profetas", 
+                mulheres: "🌸 Mulheres da Bíblia",
+                evangelho: "✝️ Vida de Jesus",
+                herois: "🛡️ Heróis da Fé",
+                apocalipse: "⚡ Revelações e Apocalipse"
+            };
+            document.getElementById('current-module-title').innerText = titles[moduleKey];
+
+            switchScreen('quiz-screen');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const btnNext = document.getElementById('next-btn');
+            btnNext.style.display = 'none';
+
+            const questionData = currentModule[currentQuestionIndex];
+            const totalQuestions = currentModule.length;
+            
+            document.getElementById('progress-text').innerText = `${currentQuestionIndex + 1}/${totalQuestions}`;
+            
+            const progressPercent = ((currentQuestionIndex) / totalQuestions) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+            document.getElementById('question-text').innerText = questionData.q;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            questionData.o.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'option-btn';
+                button.innerText = option;
+                button.onclick = () => checkAnswer(index, button);
+                container.appendChild(button);
+            });
+        }
+
+        function checkAnswer(selectedIndex, selectedButton) {
+            const questionData = currentModule[currentQuestionIndex];
+            const container = document.getElementById('options-container');
+            const buttons = container.getElementsByClassName('option-btn');
+
+            for (let btn of buttons) {
+                btn.disabled = true;
+            }
+
+            if (selectedIndex === questionData.a) {
+                selectedButton.classList.add('correct');
+                score++;
+            } else {
+                selectedButton.classList.add('wrong');
+                buttons[questionData.a].classList.add('correct');
+            }
+
+            const btnNext = document.getElementById('next-btn');
+            if (currentQuestionIndex + 1 < currentModule.length) {
+                btnNext.innerText = "Avançar";
+            } else {
+                btnNext.innerText = "Ver Resultado";
+            }
+            btnNext.style.display = 'block';
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < currentModule.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('progress-bar').style.width = '100%';
+            
+            setTimeout(() => {
+                switchScreen('result-screen');
+                document.getElementById('final-score').innerText = `${score}/${currentModule.length}`;
+                
+                let msg = "";
+                if (score === 5) msg = "Sensacional! Conhecimento digno de um mestre das Escrituras! 🔥";
+                else if (score >= 3) msg = "Ótimo trabalho! Sua base de conhecimento está forte. 👍";
+                else msg = "Bom treino! Vale a pena dar uma lida nesse tema e tentar de novo. 📖";
+                
+                document.getElementById('final-message').innerText = msg;
+            }, 400);
+        }
+
+        function goToMenu() {
+            switchScreen('menu-screen');
+        }
+
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+    </script>
+</body>
+</html>
